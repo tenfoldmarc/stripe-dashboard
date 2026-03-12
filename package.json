@@ -1,0 +1,11 @@
+{
+  "name": "stripe-dashboard",
+  "version": "1.0.0",
+  "description": "Stripe Revenue Dashboard — built with Claude Code",
+  "main": "template/server.js",
+  "scripts": {
+    "start": "node template/server.js"
+  },
+  "keywords": ["dashboard", "stripe", "revenue"],
+  "license": "MIT"
+}

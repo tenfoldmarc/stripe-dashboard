@@ -1,0 +1,11 @@
+{
+  "business": { "name": "My Business" },
+  "sections": {
+    "overview": true,
+    "breakdown": true,
+    "charts": true,
+    "transactions": true,
+    "disputes": true,
+    "invoices": true
+  }
+}

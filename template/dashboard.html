@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stripe Revenue Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200;12..96,400;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #F2F1ED;
+  --bg2:     #FFFFFF;
+  --bg3:     #E9E7E2;
+  --bg4:     #D5D2CB;
+  --stripe:  #635BFF;
+  --sdim:    rgba(99,91,255,0.07);
+  --sborder: rgba(99,91,255,0.18);
+  --green:   #15803D;
+  --gdim:    rgba(21,128,61,0.07);
+  --gborder: rgba(21,128,61,0.2);
+  --blue:    #1D4ED8;
+  --red:     #DC2626;
+  --rdim:    rgba(220,38,38,0.06);
+  --rborder: rgba(220,38,38,0.18);
+  --amber:   #B45309;
+  --ambdim:  rgba(180,83,9,0.07);
+  --ambbor:  rgba(180,83,9,0.2);
+  --text:    #111827;
+  --text2:   #6B7280;
+  --text3:   #A8A29E;
+  --border:  rgba(0,0,0,0.07);
+  --r: 12px;
+  --nav-w: 210px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Bricolage Grotesque',sans-serif;}
+body{display:flex;}
+a{text-decoration:none;color:inherit;}
+.hidden{display:none !important;}
+
+/* ─── SIDENAV ─── */
+#sidenav{width:var(--nav-w);min-width:var(--nav-w);height:100vh;position:sticky;top:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 0;overflow-y:auto;box-shadow:1px 0 0 rgba(0,0,0,0.05);}
+.nav-logo{padding:0 20px 24px;border-bottom:1px solid var(--border);}
+.nav-logo-icon{width:32px;height:32px;border-radius:8px;background:#635BFF;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+.nav-logo-icon svg{width:18px;height:18px;fill:#fff;}
+.nav-logo-title{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#635BFF;}
+.nav-logo-sub{font-size:10px;color:var(--text2);margin-top:1px;}
+.nav-section-label{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);padding:18px 20px 6px;}
+.nav-link{display:flex;align-items:center;gap:9px;padding:7px 20px;font-size:12px;color:var(--text2);transition:all .15s;border-left:2px solid transparent;}
+.nav-link:hover{color:var(--text);background:var(--bg3);}
+.nav-link.active{color:#635BFF;border-left-color:#635BFF;background:rgba(99,91,255,0.06);}
+.nav-link svg{width:13px;height:13px;flex-shrink:0;opacity:.6;}
+.nav-link.active svg{opacity:1;}
+.nav-footer{margin-top:auto;padding:14px 20px;border-top:1px solid var(--border);}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:var(--green);font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+.last-up{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;}
+
+/* ─── MAIN ─── */
+#main{flex:1;overflow-y:auto;height:100vh;}
+.main-inner{padding:36px 40px 80px;max-width:1120px;}
+
+/* ─── PAGE HEADER ─── */
+.page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:32px;padding-bottom:22px;border-bottom:1px solid var(--border);}
+.page-title{font-size:26px;font-weight:800;letter-spacing:-.02em;}
+.page-subtitle{font-size:13px;color:var(--text2);margin-top:4px;}
+.stripe-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;background:var(--sdim);color:#635BFF;border:1px solid var(--sborder);margin-left:10px;vertical-align:middle;}
+.timestamp{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);}
+
+/* ─── SECTION ─── */
+.section{margin-bottom:40px;scroll-margin-top:28px;}
+.sec-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);margin-bottom:14px;}
+
+/* ─── CARD ─── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:22px;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+.card-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);margin-bottom:16px;}
+
+/* ─── HERO GRID ─── */
+.hero-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:40px;}
+.hero-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:22px 22px 18px;box-shadow:0 1px 4px rgba(0,0,0,0.06);position:relative;overflow:hidden;}
+.hero-card.stripe-accent{border-color:var(--sborder);background:linear-gradient(140deg,var(--sdim) 0%,#fff 60%);}
+.hero-card.green-accent{border-color:var(--gborder);background:linear-gradient(140deg,var(--gdim) 0%,#fff 60%);}
+.hero-card.red-accent{border-color:var(--rborder);background:linear-gradient(140deg,var(--rdim) 0%,#fff 60%);}
+.hero-label{font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--text2);margin-bottom:10px;}
+.hero-number{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1;font-family:'JetBrains Mono',monospace;}
+.hero-number.stripe{color:#635BFF;}
+.hero-number.green{color:var(--green);}
+.hero-number.red{color:var(--red);}
+.hero-number.amber{color:var(--amber);}
+.hero-sub{font-size:11px;color:var(--text2);margin-top:8px;}
+.hero-delta{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;padding:3px 8px;border-radius:5px;}
+.hero-delta.good{color:var(--green);background:rgba(21,128,61,0.09);}
+.hero-delta.bad{color:var(--red);background:rgba(220,38,38,0.08);}
+.hero-delta.neutral{color:var(--text2);background:rgba(107,114,128,0.1);}
+
+/* ─── BREAKDOWN ─── */
+.breakdown-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.wfall-row{display:grid;grid-template-columns:140px 1fr 110px;align-items:center;gap:10px;margin-bottom:12px;}
+.wfall-row.total{margin-top:6px;padding-top:12px;border-top:1px solid var(--border);margin-bottom:0;}
+.wfall-label{font-size:11px;color:var(--text2);}
+.wfall-label.bold{font-weight:700;color:var(--text);}
+.wfall-track{height:10px;background:var(--bg3);border-radius:5px;overflow:hidden;}
+.wfall-fill{height:100%;border-radius:5px;transition:width .7s ease;}
+.wfall-fill.gross{background:linear-gradient(90deg,#635BFF,rgba(99,91,255,0.45));}
+.wfall-fill.fees{background:linear-gradient(90deg,var(--amber),rgba(180,83,9,0.4));}
+.wfall-fill.chargebacks{background:linear-gradient(90deg,var(--red),rgba(220,38,38,0.4));}
+.wfall-fill.net{background:linear-gradient(90deg,var(--green),rgba(21,128,61,0.45));}
+.wfall-val{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace;text-align:right;}
+.wfall-val.gross{color:#635BFF;}
+.wfall-val.fees{color:var(--amber);}
+.wfall-val.chargebacks{color:var(--red);}
+.wfall-val.net{color:var(--green);}
+
+/* ─── CHARTS ─── */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:22px;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+.chart-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;}
+.chart-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);}
+.chart-total{font-size:13px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+/* Bar area */
+.chart-bars{display:flex;align-items:flex-end;gap:5px;height:150px;border-bottom:1px solid var(--border);padding-bottom:0;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;}
+.bar-num{font-size:8px;font-weight:700;font-family:'JetBrains Mono',monospace;white-space:nowrap;text-align:center;line-height:1.2;}
+.bar-rect{width:78%;border-radius:4px 4px 0 0;min-height:2px;}
+.bar-rect.stripe-bar{background:linear-gradient(180deg,#635BFF 0%,rgba(99,91,255,0.55) 100%);}
+.bar-rect.green-bar{background:linear-gradient(180deg,#15803D 0%,rgba(21,128,61,0.5) 100%);}
+.bar-rect.red-bar{background:linear-gradient(180deg,var(--red) 0%,rgba(220,38,38,0.5) 100%);}
+.bar-rect.zero-bar{background:var(--bg3);opacity:.5;}
+/* Month labels */
+.chart-months{display:flex;gap:5px;padding-top:7px;}
+.bar-month-label{flex:1;font-size:8px;font-family:'JetBrains Mono',monospace;color:var(--text3);text-align:center;line-height:1;}
+
+/* ─── TRANSACTION TABLE ─── */
+.txn-table{width:100%;border-collapse:collapse;}
+.txn-table th{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);text-align:left;padding:0 14px 10px 0;border-bottom:1px solid var(--border);white-space:nowrap;}
+.txn-table th:last-child,.txn-table td:last-child{text-align:right;padding-right:0;}
+.txn-table td{padding:11px 14px 11px 0;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;}
+.txn-table tr:last-child td{border-bottom:none;}
+.txn-desc{font-weight:600;}
+.txn-client{font-size:11px;color:var(--text2);margin-top:1px;}
+.txn-date{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2);white-space:nowrap;}
+.txn-gross{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;}
+.txn-fee{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);}
+.txn-net{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--green);}
+.status-pill{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:4px;white-space:nowrap;}
+.status-pill.succeeded{background:rgba(21,128,61,0.1);color:var(--green);}
+.status-pill.failed{background:rgba(220,38,38,0.1);color:var(--red);}
+.status-pill.refunded{background:rgba(180,83,9,0.1);color:var(--amber);}
+.txn-link{font-size:11px;color:#635BFF;opacity:.5;transition:opacity .15s;}
+.txn-link:hover{opacity:1;}
+
+/* ─── DISPUTES / CHARGEBACKS ─── */
+.dispute-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.dispute-card{background:var(--bg2);border-radius:var(--r);padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+.dispute-card.lost{border:1px solid var(--rborder);background:linear-gradient(140deg,var(--rdim) 0%,#fff 70%);}
+.dispute-card.won{border:1px solid var(--gborder);background:linear-gradient(140deg,var(--gdim) 0%,#fff 70%);}
+.dispute-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.dispute-outcome{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:5px;}
+.dispute-outcome.lost{color:var(--red);background:rgba(220,38,38,0.1);}
+.dispute-outcome.won{color:var(--green);background:rgba(21,128,61,0.1);}
+.dispute-amount{font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;letter-spacing:-.02em;}
+.dispute-card.lost .dispute-amount{color:var(--red);}
+.dispute-card.won .dispute-amount{color:var(--green);}
+.dispute-row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);}
+.dispute-row:last-child{border-bottom:none;}
+.dispute-row-label{color:var(--text2);}
+.dispute-row-val{font-family:'JetBrains Mono',monospace;font-weight:600;}
+.dispute-summary{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:10px;background:var(--bg2);border:1px solid var(--border);margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,0.04);}
+.dispute-summary-icon{font-size:20px;}
+
+/* ─── INVOICES ─── */
+.invoice-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.invoice-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.invoice-row:last-child{border-bottom:none;}
+.invoice-desc{font-size:12px;font-weight:600;}
+.invoice-id{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);margin-top:1px;}
+.invoice-amount{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;}
+.invoice-amount.paid{color:var(--green);}
+.invoice-amount.open{color:var(--amber);}
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.hero-card{animation:fadeUp .4s ease both;}
+.hero-card:nth-child(1){animation-delay:.04s;}
+.hero-card:nth-child(2){animation-delay:.08s;}
+.hero-card:nth-child(3){animation-delay:.12s;}
+.hero-card:nth-child(4){animation-delay:.16s;}
+.section{animation:fadeUp .45s ease both;}
+.section:nth-child(2){animation-delay:.1s;}
+.section:nth-child(3){animation-delay:.15s;}
+.section:nth-child(4){animation-delay:.2s;}
+.section:nth-child(5){animation-delay:.25s;}
+.section:nth-child(6){animation-delay:.28s;}
+.section:nth-child(7){animation-delay:.31s;}
+</style>
+</head>
+<body>
+
+<!-- ─── SIDENAV ─── -->
+<nav id="sidenav">
+  <div class="nav-logo">
+    <div class="nav-logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z"/></svg>
+    </div>
+    <div class="nav-logo-title">Stripe</div>
+    <div class="nav-logo-sub" id="nav-business-name">Dashboard</div>
+  </div>
+
+  <div class="nav-section-label">Reports</div>
+  <a class="nav-link active" href="#overview" data-section="overview">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+    Overview
+  </a>
+  <a class="nav-link" href="#breakdown" data-section="breakdown">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v12M5 5h4.5a2 2 0 0 1 0 4H5.5a2 2 0 0 0 0 4H11"/></svg>
+    Net Breakdown
+  </a>
+  <a class="nav-link" href="#charts" data-section="charts">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="8" width="3" height="6" rx="1"/><rect x="6.5" y="5" width="3" height="9" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/></svg>
+    Revenue Charts
+  </a>
+  <a class="nav-link" href="#transactions" data-section="transactions">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 7h8M2 10h6" stroke-linecap="round"/></svg>
+    Transactions
+  </a>
+  <a class="nav-link" href="#disputes" data-section="disputes">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l1.8 3.6L14 6.3l-3 2.9.7 4.1L8 11.1l-3.7 2.2.7-4.1-3-2.9 4.2-.7z"/></svg>
+    Disputes
+  </a>
+  <a class="nav-link" href="#invoices" data-section="invoices">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="1" width="10" height="14" rx="1.5"/><path d="M6 5h4M6 8h4M6 11h2" stroke-linecap="round"/></svg>
+    Invoices
+  </a>
+
+  <div class="nav-footer">
+    <div class="live-badge" id="live-badge"><span class="live-dot" style="background:var(--text3)"></span> Loading...</div>
+    <div class="last-up" id="lastUpdated">&mdash;</div>
+  </div>
+</nav>
+
+<!-- ─── MAIN ─── -->
+<main id="main">
+  <div class="main-inner">
+
+    <!-- Header -->
+    <div class="page-header" id="overview">
+      <div>
+        <div>
+          <span class="page-title">Revenue</span>
+          <span class="stripe-badge" id="stripe-badge">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="#635BFF"><path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z"/></svg>
+            <span id="badge-name">Dashboard</span>
+          </span>
+        </div>
+        <div class="page-subtitle" id="page-subtitle">Loading...</div>
+      </div>
+      <span class="timestamp" id="headerTs">&mdash;</span>
+    </div>
+
+    <!-- ─── HERO ROW ─── -->
+    <div class="hero-grid" id="hero-grid">
+      <div class="hero-card stripe-accent">
+        <div class="hero-label">Gross Revenue</div>
+        <div class="hero-number stripe" id="h-gross">&mdash;</div>
+        <div class="hero-sub" id="h-gross-sub">&mdash;</div>
+      </div>
+      <div class="hero-card">
+        <div class="hero-label">Stripe Fees</div>
+        <div class="hero-number amber" id="h-fees">&mdash;</div>
+        <div class="hero-sub" id="h-fees-sub">&mdash;</div>
+      </div>
+      <div class="hero-card red-accent">
+        <div class="hero-label">Disputes & Chargebacks</div>
+        <div class="hero-number red" id="h-disputes">&mdash;</div>
+        <div class="hero-sub" id="h-disputes-sub">&mdash;</div>
+      </div>
+      <div class="hero-card green-accent">
+        <div class="hero-label">Net Revenue</div>
+        <div class="hero-number green" id="h-net">&mdash;</div>
+        <div class="hero-sub" id="h-net-sub">&mdash;</div>
+      </div>
+    </div>
+
+    <!-- Dispute / Chargeback Rate Row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-bottom:40px;" id="rate-row">
+      <div class="card" style="padding:16px 20px;">
+        <div class="card-title" style="margin-bottom:8px;">Dispute Rate</div>
+        <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="r-dispute-rate">&mdash;</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:5px;" id="r-dispute-sub">&mdash;</div>
+      </div>
+      <div class="card" style="padding:16px 20px;">
+        <div class="card-title" style="margin-bottom:8px;">Chargeback Rate</div>
+        <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;" id="r-cb-rate">&mdash;</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:5px;" id="r-cb-sub">&mdash;</div>
+      </div>
+      <div class="card" style="padding:16px 20px;">
+        <div class="card-title" style="margin-bottom:8px;">Disputes Won</div>
+        <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--green);" id="r-won">&mdash;</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:5px;" id="r-won-sub">&mdash;</div>
+      </div>
+      <div class="card" style="padding:16px 20px;">
+        <div class="card-title" style="margin-bottom:8px;">Amount Recovered</div>
+        <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--green);" id="r-recovered">&mdash;</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:5px;">from won disputes</div>
+      </div>
+    </div>
+
+    <!-- ─── NET BREAKDOWN ─── -->
+    <div class="section" id="breakdown">
+      <div class="sec-label">Net Revenue Breakdown</div>
+      <div class="breakdown-grid">
+        <div class="card">
+          <div class="card-title">Revenue Waterfall</div>
+          <div id="wfall-rows"><!-- JS --></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Fee Analysis</div>
+          <div id="fee-analysis"><!-- JS --></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── CHARTS ─── -->
+    <div class="section" id="charts">
+      <div class="sec-label">Monthly Performance</div>
+      <div class="charts-grid">
+        <div class="chart-wrap">
+          <div class="chart-header">
+            <div class="chart-title">Gross Revenue</div>
+            <div class="chart-total stripe" id="chart-gross-total" style="color:#635BFF;">&mdash;</div>
+          </div>
+          <div class="chart-bars" id="gross-bars"><!-- JS --></div>
+          <div class="chart-months" id="gross-months"><!-- JS --></div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-header">
+            <div class="chart-title">Net Revenue</div>
+            <div class="chart-total" id="chart-net-total" style="color:var(--green);">&mdash;</div>
+          </div>
+          <div class="chart-bars" id="net-bars"><!-- JS --></div>
+          <div class="chart-months" id="net-months"><!-- JS --></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── TRANSACTIONS ─── -->
+    <div class="section" id="transactions">
+      <div class="sec-label">Payment History</div>
+      <div class="card">
+        <table class="txn-table">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Date</th>
+              <th>Gross</th>
+              <th>Stripe Fee</th>
+              <th>Net</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txn-tbody"><!-- JS --></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─── DISPUTES ─── -->
+    <div class="section" id="disputes">
+      <div class="sec-label">Disputes & Chargebacks</div>
+      <div class="dispute-grid" id="dispute-cards"><!-- JS --></div>
+      <div class="dispute-summary" id="dispute-summary"><!-- JS --></div>
+    </div>
+
+    <!-- ─── INVOICES ─── -->
+    <div class="section" id="invoices">
+      <div class="sec-label">Invoices</div>
+      <div class="invoice-grid">
+        <div class="card">
+          <div class="card-title">Paid</div>
+          <div id="invoices-paid"><!-- JS --></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Open / Outstanding</div>
+          <div id="invoices-open"><!-- JS --></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA — populated by boot()
+// ═══════════════════════════════════════════════════════
+let MONTHLY = [];
+let TRANSACTIONS = [];
+let DISPUTES = [];
+let INVOICES = { paid: [], open: [] };
+let totalGross = 0, totalFees = 0, totalChargebacks = 0, totalNet = 0;
+let paidTotal = 0, openTotal = 0;
+let isDemo = false;
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+const fmt$  = n => '$' + Math.round(n).toLocaleString('en-US');
+const fmt$c = n => '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtK  = n => n >= 1000 ? '$' + (n/1000).toFixed(1).replace('.0','') + 'K' : fmt$(n);
+
+async function fetchJSON(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// ═══════════════════════════════════════════════════════
+// DEMO DATA — small dataset for when no Stripe key
+// ═══════════════════════════════════════════════════════
+function loadDemoData() {
+  isDemo = true;
+  MONTHLY = [
+    { label: "Oct '25", gross: 8200,  fees: 238,  chargebacks: 0,   net: 7962 },
+    { label: "Nov '25", gross: 9400,  fees: 273,  chargebacks: 0,   net: 9127 },
+    { label: "Dec '25", gross: 10800, fees: 313,  chargebacks: 0,   net: 10487 },
+    { label: "Jan '26", gross: 12000, fees: 348,  chargebacks: 0,   net: 11652 },
+    { label: "Feb '26", gross: 13200, fees: 383,  chargebacks: 200, net: 12617 },
+    { label: "Mar '26", gross: 14400, fees: 418,  chargebacks: 0,   net: 13982 },
+  ];
+  TRANSACTIONS = [
+    { desc: "Payment",     client: "Demo Client A", date: "Mar 10, 2026", gross: 2400, fee: 69.60, status: "succeeded" },
+    { desc: "Payment",     client: "Demo Client B", date: "Mar 5, 2026",  gross: 2000, fee: 58.00, status: "succeeded" },
+    { desc: "Payment",     client: "Demo Client C", date: "Feb 28, 2026", gross: 1800, fee: 52.20, status: "succeeded" },
+    { desc: "Payment",     client: "Demo Client A", date: "Feb 15, 2026", gross: 2400, fee: 69.60, status: "succeeded" },
+    { desc: "Refund",      client: "Demo Client D", date: "Feb 10, 2026", gross: 200,  fee: 0,     status: "refunded" },
+  ];
+  DISPUTES = [
+    { outcome: "won", client: "Demo Client D", date: "Feb 10, 2026", originalAmount: 200, disputeFee: 15, totalLost: 0, reason: "Unrecognized charge", resolution: "Feb 20, 2026 \u2014 ruled in your favor" },
+  ];
+  INVOICES = {
+    paid: [
+      { desc: "Invoice \u2014 Feb 2026", id: "in_demo_001", amount: 4800 },
+      { desc: "Invoice \u2014 Jan 2026", id: "in_demo_002", amount: 4200 },
+    ],
+    open: [
+      { desc: "Invoice \u2014 Mar 2026", id: "in_demo_003", amount: 2400 },
+    ]
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+// PROCESS RAW STRIPE DATA
+// ═══════════════════════════════════════════════════════
+function processBalanceTxns(txns) {
+  // Group by year-month, build MONTHLY array (last 13 months)
+  const byMonth = {};
+  const now = new Date();
+  const cutoff = new Date(now.getFullYear(), now.getMonth() - 12, 1);
+
+  txns.forEach(t => {
+    const d = new Date(t.created * 1000);
+    if (d < cutoff) return;
+    const key = d.toISOString().slice(0, 7); // YYYY-MM
+    if (!byMonth[key]) byMonth[key] = { gross: 0, fees: 0, chargebacks: 0 };
+
+    if (t.type === 'charge' || t.type === 'payment') {
+      byMonth[key].gross += (t.amount || 0) / 100;
+      byMonth[key].fees += (t.fee || 0) / 100;
+    } else if (t.type === 'adjustment' || t.type === 'stripe_fee' || t.type === 'application_fee') {
+      byMonth[key].fees += Math.abs((t.amount || 0) / 100);
+    } else if (t.type === 'payment_failure_refund' || t.type === 'charge_failure') {
+      byMonth[key].chargebacks += Math.abs((t.amount || 0) / 100);
+    }
+  });
+
+  // Sort keys and build MONTHLY
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const sortedKeys = Object.keys(byMonth).sort();
+  MONTHLY = sortedKeys.map(key => {
+    const [yr, mo] = key.split('-');
+    const m = byMonth[key];
+    return {
+      label: `${months[parseInt(mo)-1]} '${yr.slice(2)}`,
+      gross: Math.round(m.gross),
+      fees: Math.round(m.fees),
+      chargebacks: Math.round(m.chargebacks),
+      net: Math.round(m.gross - m.fees - m.chargebacks),
+    };
+  }).slice(-13);
+}
+
+function processCharges(charges) {
+  TRANSACTIONS = charges.slice(0, 50).map(c => {
+    const customerName = c.customer && typeof c.customer === 'object'
+      ? (c.customer.name || c.customer.email || 'Unknown')
+      : '';
+    const status = c.refunded ? 'refunded' : (c.status === 'succeeded' ? 'succeeded' : 'failed');
+    return {
+      desc: c.description || 'Payment',
+      client: customerName,
+      date: new Date(c.created * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      gross: (c.amount || 0) / 100,
+      fee: (c.application_fee_amount || 0) / 100,
+      status,
+      stripeId: c.id,
+    };
+  });
+
+  // Backfill fees from balance txns if charge-level fees are 0
+  // (Stripe doesn't expose fees on charges directly, they're on balance txns)
+}
+
+function processDisputes(disputes) {
+  DISPUTES = disputes.map(d => {
+    const won = d.status === 'won';
+    const lost = d.status === 'lost';
+    const outcome = won ? 'won' : (lost ? 'lost' : 'pending');
+    const charge = d.charge && typeof d.charge === 'object' ? d.charge : {};
+    const customer = charge.customer && typeof charge.customer === 'object' ? charge.customer : {};
+    return {
+      outcome,
+      client: customer.name || customer.email || 'Unknown',
+      date: new Date(d.created * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      originalAmount: (d.amount || 0) / 100,
+      disputeFee: 15, // Stripe standard dispute fee
+      totalLost: lost ? ((d.amount || 0) / 100 + 15) : 0,
+      reason: (d.reason || 'unknown').replace(/_/g, ' '),
+      resolution: d.status === 'won' ? 'Ruled in your favor' :
+                  d.status === 'lost' ? 'Funds debited' :
+                  'Under review',
+    };
+  });
+}
+
+function processInvoices(paid, open) {
+  INVOICES = {
+    paid: paid.slice(0, 10).map(inv => ({
+      desc: inv.description || inv.lines?.data?.[0]?.description || `Invoice \u2014 ${new Date(inv.created * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`,
+      id: inv.id,
+      amount: (inv.amount_paid || inv.total || 0) / 100,
+    })),
+    open: open.map(inv => ({
+      desc: inv.description || inv.lines?.data?.[0]?.description || `Invoice \u2014 ${new Date(inv.created * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`,
+      id: inv.id,
+      amount: (inv.amount_due || inv.total || 0) / 100,
+    })),
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════
+async function boot() {
+  // 1. Fetch config — hide disabled sections
+  try {
+    const config = await fetchJSON('/api/config');
+    const sections = config.sections || {};
+    Object.entries(sections).forEach(([key, enabled]) => {
+      if (!enabled) {
+        const el = document.getElementById(key);
+        if (el) el.classList.add('hidden');
+        // Also hide the hero-grid and rate-row for overview
+        if (key === 'overview') {
+          document.getElementById('hero-grid')?.classList.add('hidden');
+          document.getElementById('rate-row')?.classList.add('hidden');
+        }
+        // Hide nav link
+        const navLink = document.querySelector(`.nav-link[data-section="${key}"]`);
+        if (navLink) navLink.classList.add('hidden');
+      }
+    });
+
+    // Set business name from config
+    if (config.business?.name) {
+      document.getElementById('nav-business-name').textContent = config.business.name;
+      document.getElementById('badge-name').textContent = config.business.name;
+    }
+  } catch (e) {
+    console.log('Config not available, using defaults');
+  }
+
+  // 2. Fetch data.json — update business name
+  try {
+    const data = await fetchJSON('/api/data');
+    if (data.business?.name) {
+      document.getElementById('nav-business-name').textContent = data.business.name;
+      document.getElementById('badge-name').textContent = data.business.name;
+    }
+  } catch (e) {
+    console.log('Data.json not available');
+  }
+
+  // 3. Fetch all Stripe endpoints in parallel
+  let liveDataLoaded = false;
+  try {
+    const [balTxns, charges, disputes, invoices] = await Promise.all([
+      fetchJSON('/api/stripe/balance-transactions'),
+      fetchJSON('/api/stripe/charges'),
+      fetchJSON('/api/stripe/disputes'),
+      fetchJSON('/api/stripe/invoices'),
+    ]);
+
+    // Check if API returned real data
+    if (balTxns.available === false || !balTxns.data || balTxns.data.length === 0) {
+      throw new Error('No Stripe data available');
+    }
+
+    // 4. Process raw API data
+    processBalanceTxns(balTxns.data);
+    processCharges(charges.data || []);
+    processDisputes(disputes.data || []);
+    processInvoices(invoices.paid || [], invoices.open || []);
+
+    // Backfill transaction fees from balance txns
+    const feeLookup = {};
+    (balTxns.data || []).forEach(t => {
+      if (t.source) feeLookup[t.source] = (t.fee || 0) / 100;
+    });
+    TRANSACTIONS.forEach(t => {
+      if (t.fee === 0 && t.stripeId && feeLookup[t.stripeId]) {
+        t.fee = feeLookup[t.stripeId];
+      }
+    });
+
+    liveDataLoaded = true;
+  } catch (e) {
+    console.log('Stripe API not available, using demo data:', e.message);
+    loadDemoData();
+  }
+
+  // 5. Compute totals
+  totalGross       = MONTHLY.reduce((s, m) => s + m.gross, 0);
+  totalFees        = MONTHLY.reduce((s, m) => s + m.fees, 0);
+  totalChargebacks = MONTHLY.reduce((s, m) => s + m.chargebacks, 0);
+  totalNet         = MONTHLY.reduce((s, m) => s + m.net, 0);
+  paidTotal        = INVOICES.paid.reduce((s, i) => s + i.amount, 0);
+  openTotal        = INVOICES.open.reduce((s, i) => s + i.amount, 0);
+
+  // 6. Update status indicator
+  const badge = document.getElementById('live-badge');
+  if (liveDataLoaded) {
+    badge.innerHTML = '<span class="live-dot"></span> Live Stripe Data';
+    badge.style.color = 'var(--green)';
+  } else {
+    badge.innerHTML = '<span class="live-dot" style="background:var(--amber)"></span> Demo Mode';
+    badge.style.color = 'var(--amber)';
+  }
+
+  // 7. Set date range subtitle
+  if (MONTHLY.length >= 2) {
+    const first = MONTHLY[0].label;
+    const last = MONTHLY[MONTHLY.length - 1].label;
+    document.getElementById('page-subtitle').textContent =
+      `${first} \u2192 ${last} \u00b7 ${isDemo ? 'Demo data \u2014 add STRIPE_SECRET_KEY to .env' : 'All fees pulled from Stripe balance transactions'}`;
+  }
+
+  // 8. Render
+  render();
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════
+function render() {
+  document.getElementById('headerTs').textContent =
+    new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('lastUpdated').textContent =
+    new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
+  renderHero();
+  renderRates();
+  renderBreakdown();
+  renderCharts();
+  renderTransactions();
+  renderDisputes();
+  renderInvoices();
+}
+
+// ── HERO ──
+function renderHero() {
+  const succeededCount = TRANSACTIONS.filter(t => t.status === 'succeeded').length;
+  document.getElementById('h-gross').textContent = fmt$(totalGross);
+  document.getElementById('h-gross-sub').textContent = `${succeededCount} succeeded payments`;
+
+  document.getElementById('h-fees').textContent = fmt$(totalFees);
+  document.getElementById('h-fees-sub').textContent = totalGross > 0 ? `${(totalFees/totalGross*100).toFixed(2)}% effective rate` : '\u2014';
+
+  document.getElementById('h-disputes').textContent = fmt$(totalChargebacks);
+  const lostCount = DISPUTES.filter(d => d.outcome === 'lost').length;
+  const wonCount = DISPUTES.filter(d => d.outcome === 'won').length;
+  document.getElementById('h-disputes-sub').textContent = `${DISPUTES.length} disputes \u00b7 ${lostCount} lost, ${wonCount} won`;
+
+  document.getElementById('h-net').textContent = fmt$(totalNet);
+  document.getElementById('h-net-sub').textContent = totalGross > 0 ? `${(totalNet/totalGross*100).toFixed(1)}% margin kept` : '\u2014';
+}
+
+// ── BREAKDOWN ──
+function renderBreakdown() {
+  document.getElementById('wfall-rows').innerHTML = `
+    <div class="wfall-row">
+      <div class="wfall-label">Gross Revenue</div>
+      <div class="wfall-track"><div class="wfall-fill gross" style="width:100%"></div></div>
+      <div class="wfall-val gross">${fmt$(totalGross)}</div>
+    </div>
+    <div class="wfall-row">
+      <div class="wfall-label">\u2212 Stripe Fees</div>
+      <div class="wfall-track"><div class="wfall-fill fees" style="width:${totalGross > 0 ? (totalFees/totalGross*100).toFixed(1) : 0}%"></div></div>
+      <div class="wfall-val fees">\u2212${fmt$(totalFees)}</div>
+    </div>
+    <div class="wfall-row">
+      <div class="wfall-label">\u2212 Chargebacks</div>
+      <div class="wfall-track"><div class="wfall-fill chargebacks" style="width:${totalGross > 0 ? (totalChargebacks/totalGross*100).toFixed(1) : 0}%"></div></div>
+      <div class="wfall-val chargebacks">\u2212${fmt$(totalChargebacks)}</div>
+    </div>
+    <div class="wfall-row total">
+      <div class="wfall-label bold">= Net Revenue</div>
+      <div class="wfall-track"><div class="wfall-fill net" style="width:${totalGross > 0 ? (totalNet/totalGross*100).toFixed(1) : 0}%"></div></div>
+      <div class="wfall-val net">${fmt$(totalNet)}</div>
+    </div>`;
+
+  const avgFeeRate = totalGross > 0 ? (totalFees / totalGross * 100).toFixed(2) : '0.00';
+  const succeededTxns = TRANSACTIONS.filter(t => t.status === 'succeeded');
+  const avgTxnSize = succeededTxns.length > 0 ? totalGross / succeededTxns.length : 0;
+  const chargebacksLost = DISPUTES.filter(d => d.outcome === 'lost').reduce((s, d) => s + d.totalLost, 0);
+
+  document.getElementById('fee-analysis').innerHTML = `
+    <div style="margin-bottom:20px;">
+      <div style="font-size:10px;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;">Effective Fee Rate</div>
+      <div style="font-size:40px;font-weight:800;color:var(--amber);font-family:'JetBrains Mono',monospace;letter-spacing:-.02em;">${avgFeeRate}%</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:4px;">of gross revenue paid to Stripe</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:16px;border-top:1px solid var(--border);">
+      <div>
+        <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Total Fees</div>
+        <div style="font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--amber);">${fmt$(totalFees)}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Avg Txn Size</div>
+        <div style="font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;">${fmt$(avgTxnSize)}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Chargebacks Lost</div>
+        <div style="font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--red);">${fmt$(chargebacksLost)}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Invoices Open</div>
+        <div style="font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--amber);">${fmt$(openTotal)}</div>
+      </div>
+    </div>`;
+}
+
+// ── CHARTS ──
+function renderChart(barsId, monthsId, dataKey, barClass, totalId) {
+  const values = MONTHLY.map(m => m[dataKey]);
+  const maxVal  = Math.max(...values);
+  const total   = values.reduce((s,v) => s+v, 0);
+  const chartH  = 130;
+
+  document.getElementById(totalId).textContent = fmt$(total);
+
+  document.getElementById(barsId).innerHTML = MONTHLY.map((m, i) => {
+    const v   = values[i];
+    const h   = maxVal > 0 ? Math.max((v / maxVal) * chartH, 2) : 2;
+    const cls = v > 0 ? barClass : 'zero-bar';
+    const showLabel = i % 2 === 0 || i === MONTHLY.length - 1;
+    return `<div class="bar-col">
+      <div class="bar-num" style="color:${barClass==='stripe-bar'?'#635BFF':barClass==='green-bar'?'var(--green)':'var(--red)'};">${showLabel ? fmtK(v) : ''}</div>
+      <div class="bar-rect ${cls}" style="height:${h}px;"></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById(monthsId).innerHTML = MONTHLY.map(m =>
+    `<div class="bar-month-label">${m.label}</div>`
+  ).join('');
+}
+
+function renderCharts() {
+  renderChart('gross-bars', 'gross-months', 'gross', 'stripe-bar', 'chart-gross-total');
+  renderChart('net-bars',   'net-months',   'net',   'green-bar',  'chart-net-total');
+}
+
+// ── TRANSACTIONS ──
+function renderTransactions() {
+  if (TRANSACTIONS.length === 0) {
+    document.getElementById('txn-tbody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:40px;">No transactions found</td></tr>';
+    return;
+  }
+  document.getElementById('txn-tbody').innerHTML = TRANSACTIONS.map(t => {
+    const net = t.status === 'succeeded' ? t.gross - t.fee : '\u2014';
+    const netStr = net !== '\u2014' ? fmt$c(net) : '\u2014';
+    return `<tr>
+      <td>
+        <div class="txn-desc">${t.desc}</div>
+        <div class="txn-client">${t.client}</div>
+      </td>
+      <td class="txn-date">${t.date}</td>
+      <td class="txn-gross">${fmt$(t.gross)}</td>
+      <td class="txn-fee">${t.status==='succeeded' && t.fee > 0 ? '\u2212'+fmt$c(t.fee) : '\u2014'}</td>
+      <td class="txn-net">${t.status==='succeeded' ? netStr : `<span style="color:var(--red);">${fmt$(t.gross)} lost</span>`}</td>
+      <td><span class="status-pill ${t.status}">${t.status}</span></td>
+      <td>${t.stripeId ? `<a class="txn-link" href="https://dashboard.stripe.com/payments/${t.stripeId}" target="_blank">\u2197</a>` : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── DISPUTES ──
+function renderDisputes() {
+  if (DISPUTES.length === 0) {
+    document.getElementById('dispute-cards').innerHTML = `
+      <div class="card" style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3);">
+        No disputes found
+      </div>`;
+    document.getElementById('dispute-summary').innerHTML = `
+      <div class="dispute-summary-icon">\u2696</div>
+      <div>
+        <div style="font-size:13px;font-weight:700;">No disputes <span style="color:var(--green);">\u2014 clean record</span></div>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('dispute-cards').innerHTML = DISPUTES.map(d => `
+    <div class="dispute-card ${d.outcome}">
+      <div class="dispute-top">
+        <div>
+          <div style="font-size:13px;font-weight:700;">${d.client}</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px;">${d.date} \u00b7 ${d.reason}</div>
+        </div>
+        <span class="dispute-outcome ${d.outcome}">${d.outcome === 'lost' ? '\u2717 Lost' : d.outcome === 'won' ? '\u2713 Won' : '\u23f3 Pending'}</span>
+      </div>
+      <div class="dispute-amount">${d.outcome === 'lost' ? '\u2212' : ''}${fmt$(d.outcome === 'lost' ? d.totalLost : d.originalAmount)}</div>
+      <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+        <div class="dispute-row">
+          <span class="dispute-row-label">Original charge</span>
+          <span class="dispute-row-val">${fmt$(d.originalAmount)}</span>
+        </div>
+        <div class="dispute-row">
+          <span class="dispute-row-label">Dispute fee</span>
+          <span class="dispute-row-val" style="color:var(--amber);">${d.outcome==='won'?'Waived':'\u2212$'+d.disputeFee}</span>
+        </div>
+        <div class="dispute-row">
+          <span class="dispute-row-label">Total impact</span>
+          <span class="dispute-row-val" style="color:${d.outcome==='lost'?'var(--red)':'var(--green)'};">${d.outcome==='lost'?'\u2212'+fmt$(d.totalLost):'$0 \u2014 funds kept'}</span>
+        </div>
+        <div class="dispute-row" style="border-bottom:none;">
+          <span class="dispute-row-label">Resolution</span>
+          <span class="dispute-row-val" style="font-size:11px;color:var(--text2);font-family:inherit;">${d.resolution}</span>
+        </div>
+      </div>
+    </div>`).join('');
+
+  const lostDisputes = DISPUTES.filter(d => d.outcome === 'lost');
+  const wonDisputes = DISPUTES.filter(d => d.outcome === 'won');
+  const pendingDisputes = DISPUTES.filter(d => d.outcome === 'pending');
+  const totalLost = lostDisputes.reduce((s, d) => s + d.totalLost, 0);
+
+  document.getElementById('dispute-summary').innerHTML = `
+    <div class="dispute-summary-icon">\u2696</div>
+    <div>
+      <div style="font-size:13px;font-weight:700;">Net dispute impact: <span style="color:${totalLost > 0 ? 'var(--red)' : 'var(--green)'};">${totalLost > 0 ? '\u2212' : ''}${fmt$(totalLost)}</span></div>
+      <div style="font-size:12px;color:var(--text2);margin-top:3px;">
+        ${DISPUTES.length} total disputes \u00b7 ${lostDisputes.length} lost${lostDisputes.length > 0 ? ` (${fmt$(totalLost)})` : ''} \u00b7 ${wonDisputes.length} won \u00b7 ${pendingDisputes.length} pending
+      </div>
+    </div>`;
+}
+
+// ── INVOICES ──
+function renderInvoices() {
+  if (INVOICES.paid.length === 0 && INVOICES.open.length === 0) {
+    document.getElementById('invoices-paid').innerHTML = '<div style="text-align:center;color:var(--text3);padding:20px;">No invoices</div>';
+    document.getElementById('invoices-open').innerHTML = '<div style="text-align:center;color:var(--text3);padding:20px;">No invoices</div>';
+    return;
+  }
+
+  document.getElementById('invoices-paid').innerHTML =
+    (INVOICES.paid.length === 0 ? '<div style="text-align:center;color:var(--text3);padding:20px;">None</div>' :
+    INVOICES.paid.map(inv => `
+      <div class="invoice-row">
+        <div>
+          <div class="invoice-desc">${inv.desc}</div>
+          <div class="invoice-id">${inv.id.length > 20 ? inv.id.slice(0,20) + '\u2026' : inv.id}</div>
+        </div>
+        <div class="invoice-amount paid">${fmt$(inv.amount)}</div>
+      </div>`).join('') +
+    `<div style="display:flex;justify-content:space-between;padding-top:12px;margin-top:4px;border-top:1px solid var(--border);">
+      <span style="font-size:12px;font-weight:700;">Total Collected</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--green);">${fmt$(paidTotal)}</span>
+    </div>`);
+
+  document.getElementById('invoices-open').innerHTML =
+    (INVOICES.open.length === 0 ? '<div style="text-align:center;color:var(--text3);padding:20px;">None outstanding</div>' :
+    INVOICES.open.map(inv => `
+      <div class="invoice-row">
+        <div>
+          <div class="invoice-desc">${inv.desc}</div>
+          <div class="invoice-id">${inv.id.length > 20 ? inv.id.slice(0,20) + '\u2026' : inv.id}</div>
+        </div>
+        <div class="invoice-amount open">${fmt$(inv.amount)}</div>
+      </div>`).join('') +
+    `<div style="display:flex;justify-content:space-between;padding-top:12px;margin-top:4px;border-top:1px solid var(--border);">
+      <span style="font-size:12px;font-weight:700;">Total Outstanding</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--amber);">${fmt$(openTotal)}</span>
+    </div>`);
+}
+
+// ── DISPUTE / CHARGEBACK RATES ──
+function renderRates() {
+  const totalTxns = TRANSACTIONS.filter(t => t.status === 'succeeded' || t.status === 'refunded').length;
+  const totalDisputeCount = DISPUTES.length;
+  const lostDisputes  = DISPUTES.filter(d => d.outcome === 'lost');
+  const wonDisputes   = DISPUTES.filter(d => d.outcome === 'won');
+  const disputeRate   = totalTxns > 0 ? (totalDisputeCount / totalTxns * 100).toFixed(2) : '0.00';
+  const cbRate        = totalTxns > 0 ? (lostDisputes.length / totalTxns * 100).toFixed(2) : '0.00';
+  const recovered     = wonDisputes.reduce((s, d) => s + d.originalAmount, 0);
+
+  const drColor = parseFloat(disputeRate) > 1 ? 'var(--red)' : parseFloat(disputeRate) > 0.5 ? 'var(--amber)' : 'var(--green)';
+  const cbColor = parseFloat(cbRate) > 0.5 ? 'var(--red)' : parseFloat(cbRate) > 0.1 ? 'var(--amber)' : 'var(--green)';
+
+  document.getElementById('r-dispute-rate').textContent = disputeRate + '%';
+  document.getElementById('r-dispute-rate').style.color = drColor;
+  document.getElementById('r-dispute-sub').textContent  = `${totalDisputeCount} of ${totalTxns} payments disputed`;
+
+  document.getElementById('r-cb-rate').textContent = cbRate + '%';
+  document.getElementById('r-cb-rate').style.color = cbColor;
+  document.getElementById('r-cb-sub').textContent  = `${lostDisputes.length} lost \u00b7 Stripe threshold: 0.75%`;
+
+  document.getElementById('r-won').textContent     = totalDisputeCount > 0 ? wonDisputes.length + ' of ' + totalDisputeCount : '0';
+  document.getElementById('r-won-sub').textContent = totalDisputeCount > 0 ? `${Math.round(wonDisputes.length/totalDisputeCount*100)}% win rate` : 'No disputes';
+
+  document.getElementById('r-recovered').textContent = fmt$(recovered);
+}
+
+// Boot
+boot();
+
+// Nav scroll
+document.querySelectorAll('.nav-link[href^="#"]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    document.getElementById(link.getAttribute('href').slice(1))?.scrollIntoView({behavior:'smooth'});
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    link.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
