@@ -83,9 +83,9 @@ async function stripeGet(stripePath) {
   return httpsGet('api.stripe.com', stripePath, { 'Authorization': `Bearer ${STRIPE_KEY}` });
 }
 
-async function fetchAllStripePages(basePath) {
-  let all = [], startingAfter = null, hasMore = true;
-  while (hasMore) {
+async function fetchAllStripePages(basePath, maxPages = 10) {
+  let all = [], startingAfter = null, hasMore = true, pageCount = 0;
+  while (hasMore && pageCount < maxPages) {
     const sep = basePath.includes('?') ? '&' : '?';
     const url = startingAfter
       ? `${basePath}${sep}limit=100&starting_after=${startingAfter}`
@@ -93,6 +93,7 @@ async function fetchAllStripePages(basePath) {
     const page = await stripeGet(url);
     all = all.concat(page.data || []);
     hasMore = page.has_more;
+    pageCount++;
     if (hasMore && page.data?.length) startingAfter = page.data[page.data.length - 1].id;
   }
   return all;

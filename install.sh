@@ -18,13 +18,38 @@ if ! command -v git &> /dev/null; then
     exit 1
 fi
 
-# Check if Node.js is available
+# Check if Node.js is available — install it if not
 if ! command -v node &> /dev/null; then
-    echo "Error: Node.js is required but not installed."
+    echo "Node.js not found. Installing it now..."
     echo ""
-    echo "Install it from: https://nodejs.org"
-    echo "Then re-run this installer."
-    exit 1
+    if command -v brew &> /dev/null; then
+        echo "Using Homebrew..."
+        brew install node
+    elif [[ "$OSTYPE" == "darwin"* ]]; then
+        echo "Installing Homebrew first, then Node.js..."
+        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        brew install node
+    elif command -v apt-get &> /dev/null; then
+        echo "Using apt..."
+        curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+        sudo apt-get install -y nodejs
+    elif command -v dnf &> /dev/null; then
+        echo "Using dnf..."
+        curl -fsSL https://rpm.nodesource.com/setup_lts.x | sudo bash -
+        sudo dnf install -y nodejs
+    else
+        echo "Could not auto-install Node.js on this system."
+        echo "Install it manually from: https://nodejs.org"
+        echo "Then re-run this installer."
+        exit 1
+    fi
+    echo ""
+    if command -v node &> /dev/null; then
+        echo "Node.js installed: $(node --version)"
+    else
+        echo "Node.js installation failed. Install manually from https://nodejs.org"
+        exit 1
+    fi
 fi
 
 # Remove existing install if present

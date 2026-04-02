@@ -33,8 +33,10 @@ git clone https://github.com/tenfoldmarc/stripe-dashboard ~/.claude/skills/strip
 > "Set up my stripe dashboard"
 
 That's it. Claude will walk you through everything from there:
+- Check if Node.js is installed (and help you install it if not)
 - Ask your business name
 - Help you connect your Stripe key
+- Let you pick a theme (Light, Dark, Midnight, Minimal, or Custom with your brand colors)
 - Let you pick which sections to show
 - Launch the dashboard in your browser
 
@@ -52,6 +54,26 @@ That's it. Claude will walk you through everything from there:
 | **Invoices** | Paid and open/outstanding invoices |
 
 All data comes from Stripe. No manual entry needed.
+
+---
+
+## Themes
+
+Pick a theme during setup, or change it anytime by saying "change my stripe dashboard theme."
+
+| Theme | Vibe |
+|-------|------|
+| **Light Classic** | Clean white, Stripe purple accents (default) |
+| **Dark Mode** | Dark background, cyan/blue accents |
+| **Midnight** | Deep navy with gold accents, premium feel |
+| **Minimal** | Pure black and white, zero color distractions |
+| **Custom** | Your brand colors + font choice |
+
+---
+
+## Want Even More Customization?
+
+If you have [UI/UX Pro Max](https://github.com/anthropics/claude-code-ui-ux-pro-max) or [Frontend Design](https://github.com/anthropics/claude-code-frontend-design) skills installed, Claude can completely redesign sections, add animations, or restyle the entire dashboard to match your brand.
 
 ---
 
